@@ -19,7 +19,7 @@ or in a client config:
                               "args": ["/path/to/tools/mcp_server.py"]}}}
 
 The token is read the same way the scripts read it: DICTATOR_TOKEN in the
-environment or in a .env file next to the project.
+environment, or in .env in the current folder, or in .env at the skill root.
 """
 import json
 import os
@@ -211,7 +211,7 @@ TOOLS = [
 
 
 def token_and_api():
-    env = tr_tool.load_env(Path(".env"))
+    env = tr_tool.load_env()        # ./.env, затем .env в корне скилла
     token = os.environ.get("DICTATOR_TOKEN") or env.get("DICTATOR_TOKEN")
     if not token:
         raise RuntimeError(

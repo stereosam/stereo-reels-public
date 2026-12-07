@@ -6,7 +6,7 @@ Works on video too: the audio track is extracted locally with ffmpeg first, so a
 a 25-minute podcast finishes in under two minutes end to end.
 
 Get a token: send /app to @stereo_dictator_bot, then either pass --token or put
-DICTATOR_TOKEN in a .env file next to your project.
+DICTATOR_TOKEN in .env — in the folder you run from, or once at the skill root.
 
 Usage:
     python transcribe.py --src podcast.mp4 --out transcript.json --diarize
@@ -28,8 +28,25 @@ DEFAULT_API = "https://bot.stereosam.ru/dictate"
 AUDIO_EXT = {".wav", ".mp3", ".ogg", ".m4a", ".flac", ".aac"}
 
 
-def load_env(path: Path) -> dict:
+def find_env(path: Path = None) -> Path:
+    """The .env to read: the one passed, else ./.env, else the one at the skill root.
+
+    The skill is usually run from the folder with the recording, not from its own
+    folder, so a .env lying only next to the skill used to be silently ignored and
+    every run ended with "No token".
+    """
+    if path is not None:
+        return path
+    for candidate in (Path(".env"), Path(__file__).resolve().parent.parent / ".env",
+                      Path(__file__).resolve().parent / ".env"):
+        if candidate.is_file():
+            return candidate
+    return Path(".env")
+
+
+def load_env(path: Path = None) -> dict:
     """Minimal .env reader — no dependency for one file with two keys."""
+    path = find_env(path)
     values = {}
     if path.is_file():
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -107,7 +124,8 @@ def main() -> None:
     p.add_argument("--src", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--token", default=None)
-    p.add_argument("--env", type=Path, default=Path(".env"))
+    p.add_argument("--env", type=Path, default=None,
+                   help=".env with DICTATOR_TOKEN; default ./.env, then the skill root")
     p.add_argument("--api", default=None)
     p.add_argument("--diarize", action="store_true")
     p.add_argument("--words", action="store_true",

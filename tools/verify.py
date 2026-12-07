@@ -100,7 +100,8 @@ def main() -> None:
     p.add_argument("--tail-limit", type=float, default=1.5)
     p.add_argument("--min-similarity", type=float, default=0.6)
     p.add_argument("--token", default=None)
-    p.add_argument("--env", type=Path, default=Path(".env"))
+    p.add_argument("--env", type=Path, default=None,
+                   help=".env with DICTATOR_TOKEN; default ./.env, then the skill root")
     p.add_argument("--api", default=None)
     args = p.parse_args()
 
