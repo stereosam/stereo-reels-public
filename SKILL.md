@@ -172,6 +172,49 @@ and desync the captions.
 It reports and never edits. And read it rather than acting on it: a word the recogniser
 dropped is indistinguishable from silence here.
 
+## When the source is a pile of phone takes, not one recording
+
+A shooting day gives you thirty files of 5–120 seconds: false starts, the same line five
+times, a song in the middle. The sequence above still holds, with one step added before
+step 2 — **map the takes**:
+
+1. Transcribe every file (short `--max-block`, so phrases do not merge).
+2. Build one table: *phrase → file, start–end, how many takes, slips/laughs/cut-offs*.
+   Keep a separate list of good improvisations — they are often the best lines.
+3. Propose the edit from the table, not from memory of the files.
+
+Then, in the edit:
+
+- **Singing and loud music break verification.** The recogniser mishears sung words,
+  so `verify` reports `text_drift` on a perfectly good cut. For those pieces, set bounds
+  by the neighbouring spoken/sung lines and let the human judge by ear — say so.
+- **Offer choices as previews, not timecodes.** "Give me options" means: cut 5–10 numbered
+  540p clips (`-preset veryfast`, original colour, no graphics) into one folder and send a
+  table *number → file:seconds → quote*. Choosing by ear takes a minute; choosing from a
+  list of timecodes does not work.
+- **Leave a tail.** Before a title card or the next clip, keep 0.3–0.6 s after the last word,
+  or put a short flash. Cutting 0.05 s after the word reads as "cut off mid-sentence".
+- **Keep the song going under title cards.** The audio under a card should continue the
+  track of the clip before it, not jump to another song. People hear the jump at once.
+- **Captions: keep a number with its unit** ("4 YEARS", "9 OCTOBER") on one line — set
+  word groups by hand when the automatic split tears them. If the human asks for caption
+  text that differs from the speech (an added word), do it, and note the mismatch.
+- **Show a still before rendering a design.** A new plate or hook style is approved on a
+  single composited frame; render the video only after "ok".
+- **Render each piece once, assemble variants by concatenation.** Three reels × three
+  endings is nine files, but only ~13 distinct pieces: render those, then join. Nine finished
+  reels took two minutes this way.
+- **Never overwrite a delivered file.** Every iteration gets a new name (`v6`, `v7_final`,
+  `_long`); the human compares versions and goes back to old ones.
+- **iPhone footage is often HLG HDR** (`ffprobe` shows `color_transfer=arib-std-b67`).
+  Showing it as-is (tag as bt709, no tone mapping) looks like the phone. Tone mapping with
+  a saturation boost turned stage LEDs acid-red — the human rejected it. Do not "correct"
+  colour nobody asked about.
+- **If cloud recognition is down** and captions need word timings: re-transcribe the clip
+  locally in ~1-second blocks (split on measured silence) and place words inside each block.
+  That keeps the error under ~0.2 s, unlike letter-count guessing. Tell the human the timings
+  are approximate and ask them to watch the highlight.
+
 ## Running as an MCP server
 
 `tools/mcp_server.py` exposes the whole pipeline — `transcribe`, `cut`, `verify`,
