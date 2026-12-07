@@ -5,7 +5,7 @@ description: Turn a long recording into short vertical clips. Transcribe with ti
 
 # Reels from a podcast
 
-You have seven tools in `tools/`. They do the mechanical work — extracting, cutting,
+You have eight tools in `tools/`. They do the mechanical work — extracting, cutting,
 recognising, checking. **You do the judgement**: which twenty seconds of a
 two-hour recording are worth anyone's attention. No script can decide that, and
 this skill does not pretend otherwise.
@@ -41,6 +41,11 @@ Read `transcript.json` yourself. Look for: a claim stated flatly, a number, a
 reversal, a short answer to a question the audience already has, an argument that
 starts mid-thought. Ignore greetings, logistics and anything that needs context
 from ten minutes earlier.
+
+Watch for slips inside a candidate: "oops", "how do I put it", a phrase started twice, a
+filler before the point. In a 40-minute stream nobody notices them; in a 30-second clip
+the first one is where people swipe away. Move the bounds past it, or name it in the
+proposal ("starts with a false start at 0:02 — trim or keep?") — never leave it silently.
 
 Propose **as text, not as video** — cutting first wastes everyone's time:
 
@@ -204,6 +209,17 @@ Then, in the edit:
 - **Render each piece once, assemble variants by concatenation.** Three reels × three
   endings is nine files, but only ~13 distinct pieces: render those, then join. Nine finished
   reels took two minutes this way.
+- **Check every joint of an assembled reel as a picture** before the human watches it:
+
+  ```bash
+  python tools/transcribe.py --src reel.mp4 --out reel.json --words
+  python tools/seams.py --src reel.mp4 --parts p1.mp4 p2.mp4 p3.mp4 --timing reel.json --out seams
+  ```
+  One row per joint: frame before and after, waveform ±1.5 s with a red line, the words
+  around it. Red rows: a word across the joint, a pause over 1.5 s, words with no gap.
+  A step in the waveform is a click or a loudness jump. `--at 12.4 25.06` instead of
+  `--parts` when the joints are known as times. A single `cut.py` clip has no joints —
+  `verify` is enough there.
 - **Never overwrite a delivered file.** Every iteration gets a new name (`v6`, `v7_final`,
   `_long`); the human compares versions and goes back to old ones.
 - **iPhone footage is often HLG HDR** (`ffprobe` shows `color_transfer=arib-std-b67`).
@@ -227,6 +243,21 @@ claude mcp add reels -- python /path/to/tools/mcp_server.py
 
 Same rules apply — verify before handing anything over, draft before final.
 
+## After every batch: lessons
+
+The human's corrections are the most valuable output of a run, and they vanish if they stay
+in the chat. When the clips are accepted, sort every correction:
+
+- **This recording only** (drop clip 3, two more seconds at the front) — done, nowhere.
+- **This author or channel** (caption style and size, which hooks they reject, words that
+  must not appear, how long a tail they like) — append to `lessons.md` next to the project
+  files and read it before the next batch for the same channel.
+- **The method** (a threshold that was wrong, a check that missed something) — propose a
+  change to this skill: the rule, the number, the case it came from.
+
+Write the reason with the rule ("tail 0.5 s after the last word, not 0.05 — at 0.05 it read
+as cut off, reel 2 of the October shoot"). Do not make the human repeat a correction twice.
+
 ## What this skill deliberately does not do
 
 **Choosing hooks for you.** That is the part where taste lives.
@@ -234,7 +265,8 @@ Same rules apply — verify before handing anything over, draft before final.
 ## Setup
 
 Needs `ffmpeg` in PATH and a token: send `/app` to `@stereo_dictator_bot`, put it in
-`.env` as `DICTATOR_TOKEN`. Recognition runs in the cloud (GigaAM v3 behind the
+`.env` as `DICTATOR_TOKEN` — at the skill root once (found from any folder), or in the
+folder you run from (wins if both exist). Recognition runs in the cloud (GigaAM v3 behind the
 STEREO Dictator gateway) — nothing heavy is installed locally, and no model is downloaded.
 
 `--words` and `--diarize` do not combine: with both, word timings are replaced by a
